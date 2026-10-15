@@ -172,6 +172,13 @@ de incremento que corre contra Postgres en producción.
   cargados — solo se ajusta el registro editado. Un registro viejo sin número
   (cría muerta cargada antes de que también se numeraran) recibe uno al
   editarlo.
+- **Análisis de suero** (`serum_analyses`, migración `0003`): una sola por
+  cría (UNIQUE). El desplegable (`GET /serum-analyses/eligible-calves`) lista
+  solo crías vivas, con calostro `natural` y sin análisis, sin filtrar por
+  quién las cargó. El alta valida lo mismo en el backend (404 / 422 / 409) y
+  el resultado debe estar entre 0 y 9999 (unidad sin definir). Si la cría
+  muere después, el análisis se conserva como histórico (se ve en el listado,
+  pero la cría sale del desplegable). Por ahora no hay edición ni borrado.
 - **Auditoría**: cada edición de un `calf_record` guarda el estado anterior
   completo en `calf_records_audit`, junto con quién y cuándo editó.
 

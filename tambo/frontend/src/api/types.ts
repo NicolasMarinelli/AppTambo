@@ -90,3 +90,25 @@ export const CALOSTRO_TIPO_LABELS: Record<CalostroTipo, string> = {
   mejorado: "Mejorado",
   preparado: "Fórmula", // el valor interno sigue siendo "preparado"
 };
+
+export interface EligibleCalf {
+  id: number;
+  caravana_asignada: number | null;
+  tipo_cria: TipoCria;
+  fecha_nacimiento: string;
+}
+
+export interface SerumAnalysis {
+  id: number;
+  calf_record_id: number;
+  resultado: number;
+  caravana_asignada: number | null;
+  tipo_cria: TipoCria;
+  created_at: string;
+}
+
+// "Macho #3" / "Hembra #3": el número de cría se repite entre sexos, por eso se muestra el sexo.
+export function calfLabel(caravana: number | null, tipo: TipoCria): string {
+  const sexo = tipo.startsWith("macho") ? "Macho" : "Hembra";
+  return `${sexo} #${caravana ?? "s/n"}`;
+}

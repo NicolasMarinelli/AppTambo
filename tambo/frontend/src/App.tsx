@@ -8,6 +8,7 @@ import { AdminUsersPage } from "./pages/AdminUsersPage";
 import { CalfRecordFormPage } from "./pages/CalfRecordFormPage";
 import { CalfRecordsListPage } from "./pages/CalfRecordsListPage";
 import { LoginPage } from "./pages/LoginPage";
+import { SerumAnalysisPage } from "./pages/SerumAnalysisPage";
 
 function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -52,6 +53,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["admin", "operario"]}>
               <CalfRecordFormPage mode="edit" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/suero"
+          element={
+            <ProtectedRoute allowedRoles={["admin", "operario"]}>
+              <SerumAnalysisPage />
             </ProtectedRoute>
           }
         />
