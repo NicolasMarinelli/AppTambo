@@ -32,16 +32,16 @@ def test_hembra_viva_gets_caravana_hembra_and_senasa(db_session):
     assert senasa == 1
 
 
-def test_macho_muerto_gets_no_numbering(db_session):
+def test_macho_muerto_also_gets_caravana_macho_and_senasa(db_session):
     caravana, senasa = assign_numbering_for_tipo_cria(db_session, TipoCria.macho_muerto)
-    assert caravana is None
-    assert senasa is None
+    assert caravana == 1
+    assert senasa == 1
 
 
-def test_hembra_muerta_gets_no_numbering(db_session):
+def test_hembra_muerta_also_gets_caravana_hembra_and_senasa(db_session):
     caravana, senasa = assign_numbering_for_tipo_cria(db_session, TipoCria.hembra_muerta)
-    assert caravana is None
-    assert senasa is None
+    assert caravana == 1
+    assert senasa == 1
 
 
 def test_senasa_sequence_shared_across_sexes(db_session):
@@ -66,16 +66,17 @@ def test_numbering_impact_no_change_when_tipo_cria_same():
     assert not senasa_changes
 
 
-def test_numbering_impact_live_to_dead_loses_both():
+def test_numbering_impact_live_to_dead_keeps_numbers():
+    # Una cría que muere conserva caravana y SENASA: solo cambia el tipo.
     caravana_changes, senasa_changes = numbering_impact_of_change(TipoCria.macho_vivo, TipoCria.macho_muerto)
-    assert caravana_changes
-    assert senasa_changes
+    assert not caravana_changes
+    assert not senasa_changes
 
 
-def test_numbering_impact_dead_to_live_gains_both():
+def test_numbering_impact_dead_to_live_keeps_numbers():
     caravana_changes, senasa_changes = numbering_impact_of_change(TipoCria.hembra_muerta, TipoCria.hembra_viva)
-    assert caravana_changes
-    assert senasa_changes
+    assert not caravana_changes
+    assert not senasa_changes
 
 
 def test_numbering_impact_sex_change_between_live_changes_caravana_not_senasa():
@@ -84,9 +85,9 @@ def test_numbering_impact_sex_change_between_live_changes_caravana_not_senasa():
     assert not senasa_changes
 
 
-def test_numbering_impact_both_dead_no_change():
+def test_numbering_impact_both_dead_different_sex_changes_caravana():
     caravana_changes, senasa_changes = numbering_impact_of_change(TipoCria.macho_muerto, TipoCria.hembra_muerta)
-    assert not caravana_changes
+    assert caravana_changes
     assert not senasa_changes
 
 

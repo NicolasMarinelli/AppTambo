@@ -2,7 +2,6 @@ from sqlalchemy.orm import Session
 
 from app.models.enums import (
     TIPO_CRIA_TO_CARAVANA_SEQUENCE,
-    LIVE_TIPO_CRIA,
     SequenceName,
     TipoCria,
 )
@@ -64,31 +63,19 @@ def numbering_impact_of_change(old_tipo: TipoCria, new_tipo: TipoCria) -> tuple[
     """Returns (caravana_changes, senasa_changes): whether editing tipo_cria from
     old_tipo to new_tipo requires assigning or clearing caravana/SENASA numbers.
     """
-    old_caravana_seq = TIPO_CRIA_TO_CARAVANA_SEQUENCE.get(old_tipo)
-    new_caravana_seq = TIPO_CRIA_TO_CARAVANA_SEQUENCE.get(new_tipo)
-    old_needs_senasa = old_tipo in LIVE_TIPO_CRIA
-    new_needs_senasa = new_tipo in LIVE_TIPO_CRIA
-
-    caravana_changes = old_caravana_seq != new_caravana_seq
-    senasa_changes = old_needs_senasa != new_needs_senasa
-    return caravana_changes, senasa_changes
+    # Vivo <-> muerto no cambia nada (la cría conserva sus números); solo
+    # cambiar de sexo la mueve a la otra secuencia de caravana. El SENASA es
+    # una única secuencia y nunca cambia por editar el tipo de cría.
+    caravana_changes = TIPO_CRIA_TO_CARAVANA_SEQUENCE[old_tipo] != TIPO_CRIA_TO_CARAVANA_SEQUENCE[new_tipo]
+    return caravana_changes, False
 
 
-def assign_numbering_for_tipo_cria(db: Session, tipo_cria: TipoCria) -> tuple[int | None, int | None]:
+def assign_numbering_for_tipo_cria(db: Session, tipo_cria: TipoCria) -> tuple[int, int]:
     """Returns (caravana_asignada, numero_senasa) for a given tipo_cria.
 
-    Caravana is assigned only for live calves, using the sex-specific counter.
-    SENASA number is assigned only for live calves regardless of sex.
-    Dead calves (macho_muerto / hembra_muerta) receive neither.
+    Every calf, alive or dead, gets a caravana from its sex-specific counter
+    and a SENASA number from the single shared counter.
     """
-    caravana_asignada: int | None = None
-    numero_senasa: int | None = None
-
-    caravana_sequence = TIPO_CRIA_TO_CARAVANA_SEQUENCE.get(tipo_cria)
-    if caravana_sequence is not None:
-        caravana_asignada = next_sequence_value(db, caravana_sequence)
-
-    if tipo_cria in LIVE_TIPO_CRIA:
-        numero_senasa = next_sequence_value(db, SequenceName.senasa)
-
+    caravana_asignada = next_sequence_value(db, TIPO_CRIA_TO_CARAVANA_SEQUENCE[tipo_cria])
+    numero_senasa = next_sequence_value(db, SequenceName.senasa)
     return caravana_asignada, numero_senasa

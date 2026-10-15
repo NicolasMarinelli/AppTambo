@@ -21,10 +21,6 @@ interface CalfRecordFormProps {
 
 const DEFAULT_CALOSTRO_LITROS = 4;
 
-// Caravana y SENASA solo aplican a crías vivas (ver LIVE_TIPO_CRIA en el
-// backend) — mismo criterio replicado acá para mostrar/ocultar los campos.
-const TIPOS_CON_NUMERACION: TipoCria[] = ["macho_vivo", "hembra_viva"];
-
 // peso_nacimiento_kg, caravana_asignada y numero_senasa arrancan en blanco
 // a propósito: no hay un peso por defecto razonable, y la numeración se
 // prellena async apenas se conoce el tipo_cria (ver el efecto más abajo).
@@ -77,13 +73,16 @@ export function CalfRecordForm({ recordId, initial, onSaved }: CalfRecordFormPro
   const [savedRecord, setSavedRecord] = useState<CalfRecord | null>(null);
 
   const requiereBolsa = form.calostro_tipo === "natural" || form.calostro_tipo === "mejorado";
-  const requiereNumeracion = TIPOS_CON_NUMERACION.includes(form.tipo_cria);
+  // La caravana (número de cría) es una secuencia por sexo; el SENASA es uno solo.
+  // Toda cría, viva o muerta, tiene ambos, así que la sugerencia solo se pide
+  // de nuevo cuando cambia el sexo (no al pasar de vivo a muerto).
+  const sexo = form.tipo_cria.startsWith("macho") ? "macho" : "hembra";
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  // Alta: apenas se conoce (o cambia) el tipo de cría, se pide una
+  // Alta: apenas se conoce (o cambia) el sexo de la cría, se pide una
   // sugerencia de caravana/SENASA para prellenar el formulario — el
   // usuario puede editarla antes de guardar. No es una reserva: la
   // asignación atómica de verdad sigue pasando en el backend al guardar.
@@ -92,14 +91,11 @@ export function CalfRecordForm({ recordId, initial, onSaved }: CalfRecordFormPro
   useEffect(() => {
     if (recordId) return;
 
-    if (!requiereNumeracion) {
-      setForm((prev) => ({ ...prev, caravana_asignada: "", numero_senasa: "" }));
-      return;
-    }
-
     let cancelled = false;
     apiClient
-      .get<NextNumbering>("/calf-records/next-numbering", { params: { tipo_cria: form.tipo_cria } })
+      .get<NextNumbering>("/calf-records/next-numbering", {
+        params: { tipo_cria: sexo === "macho" ? "macho_vivo" : "hembra_viva" },
+      })
       .then(({ data }) => {
         if (cancelled) return;
         setForm((prev) => ({
@@ -112,7 +108,7 @@ export function CalfRecordForm({ recordId, initial, onSaved }: CalfRecordFormPro
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.tipo_cria, recordId, requiereNumeracion]);
+  }, [sexo, recordId]);
 
   async function submit(confirmNumberingChange: boolean) {
     if (form.peso_nacimiento_kg === "") {
@@ -127,8 +123,8 @@ export function CalfRecordForm({ recordId, initial, onSaved }: CalfRecordFormPro
         ...form,
         peso_nacimiento_kg: form.peso_nacimiento_kg,
         madre_caravana: form.madre_caravana || null,
-        caravana_asignada: requiereNumeracion && form.caravana_asignada !== "" ? form.caravana_asignada : null,
-        numero_senasa: requiereNumeracion && form.numero_senasa !== "" ? form.numero_senasa : null,
+        caravana_asignada: form.caravana_asignada !== "" ? form.caravana_asignada : null,
+        numero_senasa: form.numero_senasa !== "" ? form.numero_senasa : null,
         calostro_bolsa_numero: requiereBolsa ? form.calostro_bolsa_numero || null : null,
         confirm_numbering_change: confirmNumberingChange,
       };
@@ -232,32 +228,28 @@ export function CalfRecordForm({ recordId, initial, onSaved }: CalfRecordFormPro
           </select>
         </label>
 
-        {requiereNumeracion && (
-          <>
-            <label>
-              Caravana asignada
-              <input
-                type="number"
-                min={1}
-                step={1}
-                value={form.caravana_asignada}
-                onChange={(e) => update("caravana_asignada", e.target.value === "" ? "" : Number(e.target.value))}
-                required
-              />
-            </label>
-            <label>
-              Número SENASA
-              <input
-                type="number"
-                min={1}
-                step={1}
-                value={form.numero_senasa}
-                onChange={(e) => update("numero_senasa", e.target.value === "" ? "" : Number(e.target.value))}
-                required
-              />
-            </label>
-          </>
-        )}
+        <label>
+          Número de cría
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={form.caravana_asignada}
+            onChange={(e) => update("caravana_asignada", e.target.value === "" ? "" : Number(e.target.value))}
+            required
+          />
+        </label>
+        <label>
+          Número SENASA
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={form.numero_senasa}
+            onChange={(e) => update("numero_senasa", e.target.value === "" ? "" : Number(e.target.value))}
+            required
+          />
+        </label>
 
         <fieldset className="full-width">
           <legend>Calostrado</legend>
@@ -324,7 +316,7 @@ export function CalfRecordForm({ recordId, initial, onSaved }: CalfRecordFormPro
         <div className="assigned-numbers">
           <strong>Registro guardado.</strong>
           <div>
-            Caravana asignada:{" "}
+            Número de cría:{" "}
             <span className="badge">{savedRecord.caravana_asignada ?? "sin asignar"}</span>
           </div>
           <div>
@@ -336,7 +328,7 @@ export function CalfRecordForm({ recordId, initial, onSaved }: CalfRecordFormPro
       {warning && (
         <div className="modal-backdrop">
           <div className="modal">
-            <h3>Atención: esto afecta la numeración</h3>
+            <h3>Atención: cambia el sexo de la cría</h3>
             <p>{warning.detail}</p>
             {warning.would_lose_caravana !== null && (
               <p>Se perdería la caravana ya asignada: #{warning.would_lose_caravana}.</p>

@@ -88,5 +88,5 @@ export const TIPO_CRIA_LABELS: Record<TipoCria, string> = {
 export const CALOSTRO_TIPO_LABELS: Record<CalostroTipo, string> = {
   natural: "Natural",
   mejorado: "Mejorado",
-  preparado: "Preparado",
+  preparado: "Fórmula", // el valor interno sigue siendo "preparado"
 };

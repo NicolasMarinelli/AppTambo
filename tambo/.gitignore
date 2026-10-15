@@ -10,3 +10,6 @@ frontend/tsconfig.tsbuildinfo
 .DS_Store
 
 .claude/settings.local.json
+
+# Respaldos locales de la base (pg_dump)
+backups/

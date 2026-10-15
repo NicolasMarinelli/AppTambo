@@ -92,7 +92,7 @@ export function CalfRecordsListPage() {
               <th>Fecha</th>
               <th>Madre</th>
               <th>Tipo de cría</th>
-              <th>Caravana</th>
+              <th>N° de cría</th>
               <th>SENASA</th>
               <th>Peso (kg)</th>
               <th></th>
@@ -104,7 +104,7 @@ export function CalfRecordsListPage() {
                 <td data-label="Fecha">{record.fecha_nacimiento}</td>
                 <td data-label="Madre">{record.madre_caravana ?? "-"}</td>
                 <td data-label="Tipo de cría">{TIPO_CRIA_LABELS[record.tipo_cria]}</td>
-                <td data-label="Caravana">{record.caravana_asignada ?? "-"}</td>
+                <td data-label="N° de cría">{record.caravana_asignada ?? "-"}</td>
                 <td data-label="SENASA">{record.numero_senasa ?? "-"}</td>
                 <td data-label="Peso (kg)">{record.peso_nacimiento_kg}</td>
                 <td data-label="">

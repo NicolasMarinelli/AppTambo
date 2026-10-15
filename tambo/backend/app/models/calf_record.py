@@ -1,6 +1,6 @@
 from datetime import date, datetime, time
 
-from sqlalchemy import Boolean, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Time, func
+from sqlalchemy import Boolean, Date, DateTime, Enum, ForeignKey, Index, Integer, Numeric, String, Time, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -9,6 +9,27 @@ from app.models.enums import CalostroTipo, TipoCria
 
 class CalfRecord(Base):
     __tablename__ = "calf_records"
+    # Unicidad a nivel base (además del chequeo de la API): la caravana es única
+    # dentro de cada sexo (viva o muerta comparten secuencia) y el SENASA es
+    # único en toda la tabla. Los NULL (registros viejos sin número) no chocan.
+    # Mantener en sync con la migración 0002.
+    __table_args__ = (
+        Index(
+            "uq_calf_records_caravana_macho",
+            "caravana_asignada",
+            unique=True,
+            postgresql_where=text("tipo_cria IN ('macho_vivo', 'macho_muerto')"),
+            sqlite_where=text("tipo_cria IN ('macho_vivo', 'macho_muerto')"),
+        ),
+        Index(
+            "uq_calf_records_caravana_hembra",
+            "caravana_asignada",
+            unique=True,
+            postgresql_where=text("tipo_cria IN ('hembra_viva', 'hembra_muerta')"),
+            sqlite_where=text("tipo_cria IN ('hembra_viva', 'hembra_muerta')"),
+        ),
+        Index("uq_calf_records_numero_senasa", "numero_senasa", unique=True),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
 

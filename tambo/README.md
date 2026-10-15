@@ -120,9 +120,11 @@ cambio de esquema debe ir en una migración nueva siguiendo lo de arriba.
 
 ### Tests
 
-Los tests unitarios cubren la lógica crítica de negocio: asignación atómica
-de caravana/SENASA por tipo de cría, y las reglas de validación de
-calostro/bolsa (obligatoriedad según tipo, rangos de peso y Brix).
+Los tests cubren la lógica crítica de negocio: numeración consecutiva de
+caravana (por sexo) y SENASA, edición manual, unicidad (API y base),
+cambios de estado vivo/muerto vía endpoints (`test_calf_records_api.py`, con
+`TestClient`), y las reglas de validación de calostro/bolsa (obligatoriedad
+según tipo, rangos de peso y Brix).
 
 ```bash
 cd backend
@@ -136,11 +138,20 @@ de incremento que corre contra Postgres en producción.
 
 ### Reglas de negocio implementadas
 
-- **Caravana**: se asigna solo si `tipo_cria` es `macho_vivo` o
-  `hembra_viva`, usando el contador correspondiente (`caravana_macho` /
-  `caravana_hembra`). Las crías muertas no reciben caravana.
-- **SENASA**: se asigna a cualquier cría viva (macho o hembra), usando un
-  único contador `senasa` compartido entre ambos sexos.
+- **Número de cría (`caravana_asignada`)**: toda cría, viva o muerta, recibe
+  uno de la secuencia de su sexo (`caravana_macho` / `caravana_hembra`). Es
+  único dentro de cada sexo (un macho y una hembra pueden tener el mismo
+  número); viva y muerta del mismo sexo comparten secuencia.
+- **SENASA**: toda cría recibe uno de un único contador `senasa` compartido
+  entre ambos sexos, único en toda la tabla.
+- **Propuesta y edición manual**: el formulario propone el siguiente número
+  (`GET /calf-records/next-numbering`) pero es editable. Al guardar un número
+  a mano, la marca de agua de la secuencia sube a ese valor, así que la
+  próxima propuesta es siempre **el mayor número usado + 1** (cargar uno más
+  bajo no la baja). Sirve también para un nuevo rango de SENASA: se edita el
+  campo una vez y la propuesta continúa desde ahí.
+- **Unicidad**: se valida en la API (409 con mensaje) y además la base la
+  impone con índices únicos parciales (migración `0002`).
 - **Concurrencia**: la asignación usa `SELECT ... FOR UPDATE` sobre la fila
   del contador dentro de la transacción de la request, evitando que dos
   cargas simultáneas reciban el mismo número.
@@ -148,15 +159,19 @@ de incremento que corre contra Postgres en producción.
   `animals`, pero acepta texto libre si la caravana no existe en el padrón.
 - **Bolsa de calostro**: `calostro_bolsa_numero` es obligatorio solo si
   `calostro_tipo` es `natural` o `mejorado`; se fuerza a `null` si es
-  `preparado`. Es un campo de texto simple e indexado, pensado para
+  `preparado` (en la interfaz se muestra como "Fórmula"; el valor interno
+  sigue siendo `preparado`). Es un campo de texto simple e indexado, pensado para
   vincularse en el futuro con una tabla de cultivos de calostro por rol
   `laboratorio` (fuera de alcance de esta etapa).
-- **Edición con impacto en numeración**: si al editar un registro cambia el
-  `tipo_cria` de forma que correspondería asignar o quitar caravana/SENASA
-  (ej. se corrigió porque en realidad murió, o al revés), la API responde
-  `409` con el detalle del impacto (`NumberingWarning`) a menos que se envíe
+- **Edición con impacto en numeración**: pasar de vivo a muerto (o al revés)
+  conserva el número de cría y el SENASA. Solo si el cambio de `tipo_cria`
+  cambia el **sexo** (se corrigió que era hembra y no macho) la cría pasa a la
+  secuencia de caravana del otro sexo (el SENASA se mantiene): la API responde
+  `409` con el detalle (`NumberingWarning`) a menos que se envíe
   `confirm_numbering_change: true`. Nunca se renumeran otros registros ya
-  cargados — solo se ajusta el registro editado.
+  cargados — solo se ajusta el registro editado. Un registro viejo sin número
+  (cría muerta cargada antes de que también se numeraran) recibe uno al
+  editarlo.
 - **Auditoría**: cada edición de un `calf_record` guarda el estado anterior
   completo en `calf_records_audit`, junto con quién y cuándo editó.
 
@@ -173,9 +188,10 @@ de incremento que corre contra Postgres en producción.
 - El JWT se guarda solo en memoria (no en `localStorage`), así que se pierde
   al refrescar la página por diseño — es el costo aceptado por no exponer el
   token a lectura desde el disco/XSS.
-- El formulario de carga/edición de terneros muestra la caravana y SENASA
-  asignados apenas se guarda el registro, y abre un modal de confirmación si
-  el backend responde `409` por impacto en la numeración.
+- El formulario de carga/edición de terneros muestra el número de cría y
+  SENASA asignados apenas se guarda el registro, y abre un modal de
+  confirmación si el backend responde `409` por cambio de sexo. Si el número
+  ya está en uso, muestra el mensaje del backend.
 - El listado admite filtros por fecha, tipo de cría y caravana de la madre.
 
 ## Fuera de alcance de esta etapa
@@ -188,10 +204,11 @@ para que agregar esa relación después sea directo.
 
 ## Asunciones
 
-- Las crías muertas (`macho_muerto` / `hembra_muerta`) no reciben número de
-  caravana ni SENASA. Si SENASA exige reportar también las muertas, hay que
-  ajustar `TIPO_CRIA_TO_CARAVANA_SEQUENCE` / `LIVE_TIPO_CRIA` en
-  `backend/app/models/enums.py`.
+- Las crías muertas (`macho_muerto` / `hembra_muerta`) también reciben número
+  de cría y SENASA (decisión del cliente); `TIPO_CRIA_TO_CARAVANA_SEQUENCE` en
+  `backend/app/models/enums.py` mapea los 4 tipos.
+- La migración `0002` falla (sin cambiar datos) si ya hubiera caravanas
+  repetidas dentro de un sexo o SENASA repetidos; hay que corregirlos antes.
 - El rol `laboratorio` no tiene funcionalidad real todavía, solo existe como
   rol preparado (sin endpoints ni pantallas propias).
 - Login con JWT simple es suficiente (no se implementó SSO ni 2FA).
