@@ -61,6 +61,11 @@ export function NavMenu({ user, onLogout }: NavMenuProps) {
               Análisis de suero
             </NavLink>
           )}
+          {(user.role === "admin" || user.role === "operario") && (
+            <NavLink to="/muertes" onClick={close}>
+              Carga de muertes
+            </NavLink>
+          )}
           {user.role === "admin" && (
             <NavLink to="/admin/usuarios" onClick={close}>
               Usuarios

@@ -29,6 +29,12 @@ class SequenceName(str, enum.Enum):
 LIVE_TIPO_CRIA = {TipoCria.macho_vivo, TipoCria.hembra_viva}
 DEAD_TIPO_CRIA = {TipoCria.macho_muerto, TipoCria.hembra_muerta}
 
+# Estado al que pasa una cría viva cuando muere (mismo sexo).
+DEAD_TIPO_CRIA_OF_LIVE = {
+    TipoCria.macho_vivo: TipoCria.macho_muerto,
+    TipoCria.hembra_viva: TipoCria.hembra_muerta,
+}
+
 # Toda cría (viva o muerta) recibe caravana y SENASA: la caravana sale de la
 # secuencia de su sexo, el SENASA de una única secuencia compartida. Una cría
 # que muere conserva sus números (solo cambia el tipo_cria).

@@ -5,6 +5,7 @@ import { NavMenu } from "./components/NavMenu";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { useAuth } from "./context/AuthContext";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
+import { CalfDeathPage } from "./pages/CalfDeathPage";
 import { CalfRecordFormPage } from "./pages/CalfRecordFormPage";
 import { CalfRecordsListPage } from "./pages/CalfRecordsListPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -61,6 +62,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["admin", "operario"]}>
               <SerumAnalysisPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/muertes"
+          element={
+            <ProtectedRoute allowedRoles={["admin", "operario"]}>
+              <CalfDeathPage />
             </ProtectedRoute>
           }
         />

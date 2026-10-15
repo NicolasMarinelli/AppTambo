@@ -112,3 +112,13 @@ export function calfLabel(caravana: number | null, tipo: TipoCria): string {
   const sexo = tipo.startsWith("macho") ? "Macho" : "Hembra";
   return `${sexo} #${caravana ?? "s/n"}`;
 }
+
+export interface CalfDeath {
+  id: number;
+  calf_record_id: number;
+  causa_muerte: string;
+  comentario: string | null;
+  caravana_asignada: number | null;
+  tipo_cria: TipoCria;
+  created_at: string;
+}

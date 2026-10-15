@@ -179,6 +179,14 @@ de incremento que corre contra Postgres en producción.
   el resultado debe estar entre 0 y 9999 (unidad sin definir). Si la cría
   muere después, el análisis se conserva como histórico (se ve en el listado,
   pero la cría sale del desplegable). Por ahora no hay edición ni borrado.
+- **Muertes** (`calf_deaths`, migración `0004`): `POST /calf-deaths` pasa una
+  cría viva a muerta del mismo sexo (`macho_vivo` → `macho_muerto`, etc.) y
+  guarda el detalle (causa en texto libre, obligatoria; comentario opcional).
+  No toca caravana ni SENASA, deja el estado anterior en `calf_records_audit`
+  y todo va en una sola transacción. El desplegable muestra solo crías vivas
+  sin muerte registrada. Una cría tiene como máximo una muerte registrada.
+  Editar `tipo_cria` desde el formulario de ternero sigue existiendo para
+  corregir errores, pero no crea el detalle de muerte.
 - **Auditoría**: cada edición de un `calf_record` guarda el estado anterior
   completo en `calf_records_audit`, junto con quién y cuándo editó.
 
