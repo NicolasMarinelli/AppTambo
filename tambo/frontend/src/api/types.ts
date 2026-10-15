@@ -122,3 +122,12 @@ export interface CalfDeath {
   tipo_cria: TipoCria;
   created_at: string;
 }
+
+export interface NurseryRelease {
+  id: number;
+  calf_record_id: number;
+  peso_kg: number;
+  caravana_asignada: number | null;
+  tipo_cria: TipoCria;
+  created_at: string;
+}

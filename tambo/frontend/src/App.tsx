@@ -9,6 +9,7 @@ import { CalfDeathPage } from "./pages/CalfDeathPage";
 import { CalfRecordFormPage } from "./pages/CalfRecordFormPage";
 import { CalfRecordsListPage } from "./pages/CalfRecordsListPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NurseryPage } from "./pages/NurseryPage";
 import { SerumAnalysisPage } from "./pages/SerumAnalysisPage";
 
 function Layout({ children }: { children: React.ReactNode }) {
@@ -70,6 +71,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["admin", "operario"]}>
               <CalfDeathPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/guarderia"
+          element={
+            <ProtectedRoute allowedRoles={["admin", "operario"]}>
+              <NurseryPage />
             </ProtectedRoute>
           }
         />

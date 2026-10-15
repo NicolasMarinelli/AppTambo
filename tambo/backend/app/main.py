@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import animals, auth, calf_deaths, calf_records, serum_analyses, users
+from app.api import animals, auth, calf_deaths, calf_records, nursery, serum_analyses, users
 from app.core.config import settings
 
 app = FastAPI(
@@ -24,6 +24,7 @@ app.include_router(animals.router)
 app.include_router(calf_records.router)
 app.include_router(serum_analyses.router)
 app.include_router(calf_deaths.router)
+app.include_router(nursery.router)
 
 
 @app.get("/health", description="Chequeo simple de disponibilidad del servicio")

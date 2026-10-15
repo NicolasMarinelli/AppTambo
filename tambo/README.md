@@ -187,6 +187,11 @@ de incremento que corre contra Postgres en producción.
   sin muerte registrada. Una cría tiene como máximo una muerte registrada.
   Editar `tipo_cria` desde el formulario de ternero sigue existiendo para
   corregir errores, pero no crea el detalle de muerte.
+- **Guardería** (`nursery_releases`, migración `0005`): `POST /nursery`
+  registra la largada de una cría viva con su peso (mayor a 0, hasta 500 kg;
+  una sola vez por cría, UNIQUE). No modifica el registro del ternero. El
+  desplegable muestra solo crías vivas que todavía no pasaron a guardería. Si
+  la cría muere después, la largada se conserva como histórico.
 - **Auditoría**: cada edición de un `calf_record` guarda el estado anterior
   completo en `calf_records_audit`, junto con quién y cuándo editó.
 
